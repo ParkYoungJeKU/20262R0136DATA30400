@@ -93,28 +93,17 @@ def load_all():
 
 
 def make_split(train):
-    """18,000 / 2,000 split with seed 42. Reuses split_seed42.json when it exists."""
-    n = len(train)
+    """18,000 / 2,000 split with seed 42, in the order stored in split_seed42.json."""
     qids = [str(t["query_id"]) for t in train]
-    if SPLIT_FILE.exists():
-        sp = load_json(SPLIT_FILE)
-        val_key = next(k for k in sp if "val" in k.lower())
-        val = sp[val_key]
-        if len(val) and isinstance(val[0], (int, np.integer)):
-            val_idx = np.array(val, dtype=int)
-        else:
-            pos = {q: i for i, q in enumerate(qids)}
-            val_idx = np.array([pos[str(q)] for q in val], dtype=int)
-    else:
-        perm = np.random.RandomState(SEED).permutation(n)
-        val_idx = np.sort(perm[:2000])
+    pos = {q: i for i, q in enumerate(qids)}
+    if not SPLIT_FILE.exists():
+        perm = np.random.RandomState(SEED).permutation(len(train))
         SPLIT_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(SPLIT_FILE, "w") as f:
-            json.dump({"train": [qids[i] for i in np.setdiff1d(np.arange(n), val_idx)],
-                       "val": [qids[i] for i in val_idx]}, f)
-    val_set = set(val_idx.tolist())
-    tr_idx = np.array([i for i in range(n) if i not in val_set], dtype=int)
-    return tr_idx, np.sort(val_idx)
+            json.dump({"train": [qids[i] for i in perm[2000:]], "val": [qids[i] for i in perm[:2000]]}, f)
+    sp = load_json(SPLIT_FILE)
+    to_idx = lambda lst: np.array([v if isinstance(v, int) else pos[str(v)] for v in lst], dtype=int)
+    return to_idx(sp["train"]), to_idx(sp["val"])
 
 
 def setup():
