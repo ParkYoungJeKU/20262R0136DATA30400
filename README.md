@@ -46,7 +46,8 @@ Put the released files here (or set `PROJECT_ROOT` / `DATA_DIR`):
 $PROJECT_ROOT/data/project_release/catalog.json
 $PROJECT_ROOT/data/project_release/train_gold.json
 $PROJECT_ROOT/data/project_release/test_queries.json
-$PROJECT_ROOT/data/split_seed42.json      # created automatically with seed 42 if missing
+$PROJECT_ROOT/data/split_seed42.json      # from repro.zip (option B); if missing, a new seed-42 split is made
+                                           # and local validation numbers will differ slightly
 ```
 
 ## Run
@@ -67,13 +68,17 @@ STUDENT_ID=<your_id> bash run_all.sh
 Outputs go to `$PROJECT_ROOT/repro/outputs` and `$PROJECT_ROOT/repro/ckpt`.
 Each stage skips work whose output already exists, and long loops save progress (E5 every epoch, cross-encoder every 200 steps, test scoring every 1,000 queries). If a run is interrupted, run the same command again.
 
-### B. Inference only with the trained models (~3 h)
+### B. Use the trained models and intermediate files (minutes)
 
-1. Download the two checkpoints:
-   - E5-large-v2 fine-tuned: [Google Drive](DRIVE_LINK_E5)
-   - DeBERTa-v3 cross-encoder: [Google Drive](DRIVE_LINK_CE)
-2. Save them as `$PROJECT_ROOT/repro/ckpt/e5_ft.pt` and `$PROJECT_ROOT/repro/ckpt/ce_v3.pt`.
-3. Run `STUDENT_ID=<your_id> bash run_all.sh`. Training is skipped when a checkpoint exists.
+1. Download `repro.zip` from [Google Drive](DRIVE_LINK). It holds
+   - `ckpt/e5_ft.pt`, `ckpt/ce_v3.pt`: the trained E5 and DeBERTa-v3 models,
+   - `outputs/*.npy` and `outputs/test_ce_parts_K30/`: candidate lists and cross-encoder scores of every stage,
+   - `split_seed42.json`: the 18,000 / 2,000 split used for all local numbers.
+2. Unzip it into `$PROJECT_ROOT/repro/` and copy `split_seed42.json` to `$PROJECT_ROOT/data/`.
+3. Run `STUDENT_ID=<your_id> bash run_all.sh`.
+
+Every stage finds its output and skips the work, so the submission file is written in a few minutes.
+To re-run a stage, delete its outputs; deleting everything except the split file reproduces the full training of option A.
 
 ## Case study
 
