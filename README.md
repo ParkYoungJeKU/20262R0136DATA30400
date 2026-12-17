@@ -75,6 +75,10 @@ Each stage skips work whose output already exists, and long loops save progress 
 2. Save them as `$PROJECT_ROOT/repro/ckpt/e5_ft.pt` and `$PROJECT_ROOT/repro/ckpt/ce_v3.pt`.
 3. Run `STUDENT_ID=<your_id> bash run_all.sh`. Training is skipped when a checkpoint exists.
 
+## Case study
+
+After `run_all.sh`, `python src/case_study.py` lists validation queries where re-ranking rescued the gold item (success) or failed to (failure), with the gold item's rank at each stage and the item titles. It prints no review text.
+
 ## Reproducibility
 
 `random`, `numpy` and `torch` are seeded with 42 in every stage, data order uses `torch.Generator` seeded per epoch, and package versions are pinned. bf16 autocast on GPU can still cause small run-to-run differences.
@@ -98,4 +102,5 @@ src/bm25.py         Stage 1
 src/dense_e5.py     Stage 2
 src/hybrid.py       RRF fusion
 src/rerank_ce.py    Stage 3
+src/case_study.py   per-stage ranks for the report's case study
 ```
