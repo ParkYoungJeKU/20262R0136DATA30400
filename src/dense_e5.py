@@ -65,7 +65,7 @@ def dense_search(q, d, topk, bs=1024):
 def train(model, tok, d):
     tr, tr_doc, docs = d["tr_inst"], d["tr_doc"], d["doc_texts"]
     tr_revs = [["query: " + r for r in review_list(t)] for t in tr]
-    g = torch.Generator()
+    g = torch.Generator().manual_seed(SEED)                          # seeded once, as in the original run
     loader = DataLoader(list(range(len(tr))), batch_size=BS, shuffle=True, generator=g, drop_last=True)
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.01)
     total = len(loader) * EPOCHS
@@ -79,7 +79,6 @@ def train(model, tok, d):
         start = st["ep"] + 1
         log(f"[E5] resume from epoch {start}", "e5")
     for ep in range(start, EPOCHS + 1):
-        g.manual_seed(SEED + ep)
         model.train(); t0, run = time.time(), 0.0
         for step, idx in enumerate(loader):
             idx = idx.tolist()
@@ -93,7 +92,9 @@ def train(model, tok, d):
             dup = (items[:, None] == items[None, :]) & ~torch.eye(len(idx), dtype=torch.bool, device="cuda")
             logits = logits.masked_fill(dup, float("-inf"))
             loss = F.cross_entropy(logits, torch.arange(len(idx), device="cuda"))
-            opt.zero_grad(); loss.backward(); opt.step(); sch.step()
+            opt.zero_grad(); loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step(); sch.step()
             run += loss.item()
             if (step + 1) % 50 == 0:
                 log(f"  epoch {ep} step {step+1}/{len(loader)} loss {run/(step+1):.4f} "
