@@ -43,7 +43,7 @@ def ce_score(ce, tok, qtexts, cand, K, bs=128):
 
 
 def rerank(cand, scores, K):
-    head = np.take_along_axis(cand[:, :K], np.argsort(-scores[:, :K], axis=1, kind="stable"), 1)
+    head = np.take_along_axis(cand[:, :K], np.argsort(-scores[:, :K], axis=1), 1)
     return np.concatenate([head, cand[:, K:]], 1)
 
 
