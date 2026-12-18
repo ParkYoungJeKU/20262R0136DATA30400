@@ -101,14 +101,20 @@ def main():
     d = setup()
     DOC = [" ".join(t.split()[:D_WORDS]) for t in d["doc_texts"]]
     set_seed()
-    tok = AutoTokenizer.from_pretrained(NAME)
-    # DeBERTa-v3 weights are stored in fp16; loading them as fp16 makes AdamW produce nan. Force fp32.
-    ce = AutoModelForSequenceClassification.from_pretrained(NAME, num_labels=1, dtype=torch.float32).cuda()
-    if (CKPT / "ce_v3.pt").exists():
-        ce.load_state_dict(torch.load(CKPT / "ce_v3.pt", map_location="cuda"))
-        log("[CE] loaded ckpt/ce_v3.pt (training skipped)", "ce")
-    else:
-        train(ce, tok, [qtext(t) for t in d["tr_inst"]], d["tr_doc"], np.load(OUT / "train_top50_e5.npy"))
+    tok = ce = None
+    def load():                                   # only when something must be scored or trained
+        nonlocal tok, ce
+        if ce is not None:
+            return
+        tok = AutoTokenizer.from_pretrained(NAME)
+        ce = AutoModelForSequenceClassification.from_pretrained(NAME, num_labels=1, dtype=torch.float32).cuda()
+        if (CKPT / "ce_v3.pt").exists():
+            ce.load_state_dict(torch.load(CKPT / "ce_v3.pt", map_location="cuda"))
+            log("[CE] loaded ckpt/ce_v3.pt (training skipped)", "ce")
+        else:
+            train(ce, tok, [qtext(t) for t in d["tr_inst"]], d["tr_doc"], np.load(OUT / "train_top50_e5.npy"))
+    if not (CKPT / "ce_v3.pt").exists():
+        load()
 
     # ---- choose K on validation
     val_c = np.load(OUT / "val_top300_hybrid.npy")
@@ -116,7 +122,7 @@ def main():
     if f.exists():
         vs = np.load(f)
     else:
-        vs = ce_score(ce, tok, [qtext(t) for t in d["val_inst"]], val_c, max(K_GRID)); np.save(f, vs)
+        load(); vs = ce_score(ce, tok, [qtext(t) for t in d["val_inst"]], val_c, max(K_GRID)); np.save(f, vs)
     res = {0: recall_at(val_c, d["val_gold"], ks=(10, 20, 50))}
     for K in K_GRID:
         res[K] = recall_at(rerank(val_c, vs, K), d["val_gold"], ks=(10, 20, 50))
@@ -132,7 +138,7 @@ def main():
         p = parts / f"part_{s:05d}.npy"
         if p.exists():
             continue
-        t = time.time()
+        t = time.time(); load()
         np.save(p, ce_score(ce, tok, test_q[s:s + CHUNK], test_c[s:s + CHUNK], K_BEST))
         log(f"[CE] test {min(s + CHUNK, n)}/{n} ({(time.time()-t)/60:.1f} min)", "ce")
     ts = np.concatenate([np.load(parts / f"part_{s:05d}.npy") for s in range(0, n, CHUNK)])
