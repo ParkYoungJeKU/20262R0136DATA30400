@@ -27,6 +27,7 @@ Given five reviews of one product, return the 10 most likely products out of a 5
 | E5-large-v2 fine-tuned (dense) | 0.6800 | 0.68617 |
 | BM25 + E5 hybrid (RRF) | 0.7045 | 0.70409 |
 | **Hybrid + DeBERTa-v3 cross-encoder (K=30)** | **0.7260** | **0.74327** |
+| Same pipeline re-run from scratch with this repository (`run_all.sh`, option A) | 0.7285 | 0.73995 |
 
 ## Environment
 
@@ -77,7 +78,7 @@ Each stage skips work whose output already exists, and long loops save progress 
 2. Unzip it into `$PROJECT_ROOT/repro/` and copy `split_seed42.json` to `$PROJECT_ROOT/data/`.
 3. Run `STUDENT_ID=<your_id> bash run_all.sh`.
 
-Every stage finds its output and skips the work, so the submission file is written in a few minutes.
+Every stage finds its output and skips the work, so the submission file is written in a few minutes. These are the files of the best submission, so option B reproduces the Kaggle score of 0.74327 exactly; option A re-trains every model and reached 0.73995 in our re-run.
 To re-run a stage, delete its outputs; deleting everything except the split file reproduces the full training of option A.
 
 ## Case study
