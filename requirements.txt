@@ -1,7 +1,6 @@
 torch==2.14.1
 transformers==5.20.2
 tokenizers==0.23.3
-sentence-transformers==6.3.0
 sentencepiece==0.2.3
 protobuf==7.36.2
 numpy==2.2.6

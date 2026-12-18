@@ -5,7 +5,8 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
 export STUDENT_ID="${STUDENT_ID:-2022170324}"                       # file name of the submission
-export PROJECT_ROOT="$(cd "${PROJECT_ROOT:-$REPO}" && pwd)"          # data/ and repro/ live here (default: this repo)
+PROJECT_ROOT="$(cd "${PROJECT_ROOT:-$REPO}" && pwd)"                 # data/ and repro/ live here (default: this repo)
+export PROJECT_ROOT
 if [ -z "${PYTHON:-}" ]; then PYTHON="$(command -v python || command -v python3)"; fi
 export PYTHON
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
