@@ -9,12 +9,13 @@ from pathlib import Path
 import numpy as np
 
 # ---------------------------------------------------------------- paths
-ROOT = Path(os.environ.get("PROJECT_ROOT", "/home/ec2-user/SageMaker/final_project"))
+REPO = Path(__file__).resolve().parents[1]                      # repository root
+ROOT = Path(os.environ.get("PROJECT_ROOT", REPO)).resolve()
 DATA = Path(os.environ.get("DATA_DIR", ROOT / "data" / "project_release"))
 OUT = Path(os.environ.get("OUT_DIR", ROOT / "repro" / "outputs"))
 CKPT = Path(os.environ.get("CKPT_DIR", ROOT / "repro" / "ckpt"))
-SPLIT_FILE = Path(os.environ.get("SPLIT_FILE", ROOT / "data" / "split_seed42.json"))
-STUDENT_ID = os.environ.get("STUDENT_ID", "studentID")
+SPLIT_FILE = Path(os.environ.get("SPLIT_FILE", REPO / "splits" / "split_seed42.json"))
+STUDENT_ID = os.environ.get("STUDENT_ID", "2022170324")
 OUT.mkdir(parents=True, exist_ok=True)
 CKPT.mkdir(parents=True, exist_ok=True)
 
